@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Исполнители — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">голоса каталога</span>
+    <h1>Исполнители</h1>
+    <p class="lead">Все артисты «Резонанса»: Big Baby Tape, Kizaru, OG Buda, Aarne и другие голоса каталога.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="artist-grid artist-grid--cards">
+      {% for artist in artists %}
+        <a class="artist-card artist-card--rich" href="{{ url_for('artist_page', artist_id=artist.id) }}">
+          <span class="artist-card__visual">
+            {% if artist.photo_file %}
+              <img src="{{ media_url(artist.photo_file) }}" alt="{{ artist.name }}" loading="lazy">
+            {% elif artist.top_cover %}
+              <img src="{{ media_url(artist.top_cover) }}" alt="" loading="lazy">
+            {% else %}
+              <span class="artist-card__mark">{{ artist.name|initials }}</span>
+            {% endif %}
+            <span class="artist-card__genre">{{ artist.genre }}</span>
+          </span>
+          <span class="artist-card__body">
+            <span class="artist-card__head">
+              <b>{{ artist.name }}</b>
+              {% if artist.avg_score is not none %}<span class="artist-card__score">{{ artist.avg_score }}</span>{% endif %}
+            </span>
+            <small>{{ artist.country or 'неизвестная сцена' }}{% if artist.top_album %} · «{{ artist.top_album }}»{% endif %}</small>
+            <span class="artist-card__bio">{{ artist.bio|truncate(120, true, '…') }}</span>
+            <span class="artist-card__counts">
+              {{ artist.album_count }} {{ plural(artist.album_count, 'релиз', 'релиза', 'релизов') }}
+              · {{ artist.track_count }} {{ plural(artist.track_count, 'трек', 'трека', 'треков') }}
+            </span>
+            <span class="artist-card__cta">Открыть карточку →</span>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

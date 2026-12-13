@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import track_row, empty_state with context %}
+{% block title %}Чарты — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">лучшее по мнению слушателей</span>
+    <h1>Чарты</h1>
+    <p class="lead">Треки, которые чаще всего оценивали за последнюю неделю, месяц и всё время. Рейтинг строится на оценках сообщества 1–10.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="toolbar">
+      <div class="catalog-tabs">
+        <a class="catalog-tab {{ 'is-active' if period == 'week' }}" href="{{ url_for('charts', period='week') }}">За неделю</a>
+        <a class="catalog-tab {{ 'is-active' if period == 'month' }}" href="{{ url_for('charts', period='month') }}">За месяц</a>
+        <a class="catalog-tab {{ 'is-active' if period == 'all' }}" href="{{ url_for('charts', period='all') }}">Всё время</a>
+      </div>
+      <span class="muted small">{{ tracks|length }} {{ plural(tracks|length, 'трек', 'трека', 'треков') }}</span>
+    </div>
+
+    {% if tracks %}
+      <div class="panel">
+        <div class="track-list">
+          {% for track in tracks %}{{ track_row(track, loop.index) }}{% endfor %}
+        </div>
+      </div>
+    {% else %}
+      {{ empty_state('Чарт пока пуст', 'Здесь появятся треки, как только слушатели начнут ставить оценки.', url_for('catalog'), 'Перейти в каталог') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

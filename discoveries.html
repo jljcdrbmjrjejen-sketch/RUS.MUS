@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "macros.html" import album_card, cover, score_badge, empty_state with context %}
+{% block title %}Музыкальные открытия — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">алгоритм и немного случая</span>
+    <h1>Музыкальные открытия</h1>
+    <p class="lead">Подборки под ваш вкус, скрытые жемчужины каталога и новые голоса. Обновляйте страницу — случайная пластинка меняется.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="section-head section-head--left">
+      <div><span class="eyebrow">под ваш вкус</span><h2>Резонирует с вами</h2></div>
+      <a class="link-gold" href="{{ url_for('discoveries') }}">Обновить →</a>
+    </div>
+    <p class="muted section-note">{% if current_user %}Подборка строится по жанрам ваших оценок и избранного.{% else %}Войдите, чтобы подборка учитывала ваши оценки. Пока показываем лучшее каталога.{% endif %}</p>
+    <div class="album-grid">
+      {% for item in personal %}{{ album_card(item) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container split split--wide">
+    <div class="split__main">
+      <div class="section-head section-head--left">
+        <div><span class="eyebrow">мало оценок, много смысла</span><h2>Скрытые жемчужины</h2></div>
+      </div>
+      <div class="album-grid album-grid--3">
+        {% for item in gems %}{{ album_card(item) }}{% else %}
+          <p class="muted">Пока не набралось достаточно данных для этой подборки.</p>
+        {% endfor %}
+      </div>
+
+      <div class="section-head section-head--left section-head--spaced">
+        <div><span class="eyebrow">дебюты</span><h2>Новые голоса</h2></div>
+      </div>
+      <div class="album-grid album-grid--3">
+        {% for item in new_voices %}{{ album_card(item) }}{% else %}
+          <p class="muted">Все артисты каталога уже выпустили не по одному альбому.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="split__aside">
+      {% if random_pick %}
+        <div class="aside-card aside-card--gold random-pick">
+          <span class="eyebrow">случайная пластинка</span>
+          {{ cover(random_pick, 'lg') }}
+          <h3>{{ random_pick.title }}</h3>
+          <p class="muted small">{{ random_pick.artist_name }} · {{ random_pick.year }} · {{ random_pick.genre }}</p>
+          {{ score_badge(random_pick, 'из 10') }}
+          <a class="btn btn--gold btn--block" href="{{ random_pick.url }}">Открыть релиз</a>
+          <a class="btn btn--ghost btn--block" href="{{ url_for('discoveries') }}">Другая пластинка</a>
+        </div>
+      {% endif %}
+      <div class="aside-card">
+        <span class="eyebrow">как читать подборки</span>
+        <p class="muted small">«Резонирует» — жанры, которые вы уже слушаете. «Жемчужины» — высокие оценки при небольшом числе мнений. «Новые голоса» — артисты с единственным релизом.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

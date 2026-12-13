@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, empty_state with context %}
+{% block title %}Обсуждения — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">разговоры о музыке</span>
+    <h1>Обсуждения</h1>
+    <p class="lead">Темы, вопросы и споры без рейтингов. Здесь можно советовать, не соглашаться и просто говорить о том, что звучит.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container split split--wide">
+    <div class="split__main">
+      <div class="thread-list">
+        {% for thread in threads %}
+          <a class="thread-row" href="{{ url_for('thread_page', thread_id=thread.id) }}">
+            {{ avatar(thread, 'md') }}
+            <span class="thread-row__main">
+              <b>{{ thread.title }}</b>
+              <small>@{{ thread.username }} · {{ thread.created_at|human_date }}</small>
+            </span>
+            <span class="thread-row__meta">
+              <span class="thread-row__replies">{{ thread.reply_count }} {{ plural(thread.reply_count, 'ответ', 'ответа', 'ответов') }}</span>
+              <small class="muted">{{ (thread.last_reply or thread.created_at)|human_date }}</small>
+            </span>
+          </a>
+        {% else %}
+          {{ empty_state('Обсуждений пока нет', 'Создайте первую тему и задайте тон разговору.') }}
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="split__aside">
+      {% if current_user %}
+        <div class="aside-card aside-card--gold">
+          <span class="eyebrow">новая тема</span>
+          <h3>О чём поговорим?</h3>
+          <form method="post" action="{{ url_for('create_thread') }}" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="field">
+              <span>Заголовок</span>
+              <input type="text" name="title" required minlength="5" maxlength="140" placeholder="Например: что слушаете в декабре?">
+            </label>
+            <label class="field">
+              <span>Первое сообщение</span>
+              <textarea name="body" rows="5" required minlength="10" maxlength="5000" placeholder="Расскажите, что хотите обсудить…"></textarea>
+            </label>
+            <button class="btn btn--gold btn--block" type="submit">Создать тему</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="aside-card">
+          <span class="eyebrow">участие</span>
+          <h3>Хотите ответить?</h3>
+          <p class="muted small">Войдите, чтобы создавать темы и отвечать в обсуждениях.</p>
+          <a class="btn btn--gold btn--block" href="{{ url_for('login') }}">Войти</a>
+          <a class="btn btn--ghost btn--block" href="{{ url_for('register') }}">Регистрация</a>
+        </div>
+      {% endif %}
+
+      <div class="aside-card">
+        <span class="eyebrow">правила тона</span>
+        <p class="muted small">Спорьте о музыке, а не о людях. Уважайте чужой вкус: он не бывает неправильным.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

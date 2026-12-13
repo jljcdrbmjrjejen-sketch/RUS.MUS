@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "macros.html" import cover, score_badge, rating_widget, favorite_button, review_card, distribution, track_row, report_box with context %}
+{% block title %}{{ track.title }} — {{ track.artist_name }} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="release-hero">
+  <div class="container">
+    <nav class="breadcrumbs">
+      <a href="{{ url_for('home') }}">Главная</a><span>/</span>
+      <a href="{{ url_for('catalog', type='tracks') }}">Треки</a><span>/</span>
+      <span>{{ track.title }}</span>
+    </nav>
+
+    <div class="release-hero__grid">
+      <div class="release-hero__cover">{{ cover(track, 'xl') }}</div>
+      <div class="release-hero__info">
+        <span class="eyebrow">трек · {{ track.genre }}</span>
+        <h1>{{ track.title }}</h1>
+        <p class="release-hero__artist"><a href="{{ url_for('artist_page', artist_id=track.artist_id) }}">{{ track.artist_name }}</a>{% if track.feat %}<span class="release-hero__feat"> feat. {{ track.feat }}</span>{% endif %}</p>
+        <div class="release-hero__meta">
+          <span>{{ track.year }}</span>
+          <span>{{ track.duration|duration }}</span>
+          <a href="{{ url_for('album_page', album_id=track.album_id) }}">{{ track.album_title }}</a>
+        </div>
+        <p class="release-hero__desc">Отдельный трек с альбома «{{ track.album_title }}». Оцените его самостоятельно или послушайте всю пластинку целиком.</p>
+        <div class="release-hero__actions">
+          <button type="button" class="btn btn--gold js-play"
+                  data-track-id="{{ track.id }}" data-title="{{ track.title }}"
+                  data-artist="{{ track.artist_name }}" data-cover="{{ track.cover }}">Слушать трек</button>
+          {{ favorite_button(track, my_favorite) }}
+          <a class="btn btn--ghost" href="#rate">Оценить трек</a>
+          <a class="btn btn--ghost" href="{{ url_for('album_page', album_id=track.album_id) }}">Весь альбом</a>
+        </div>
+      </div>
+
+      <aside class="release-score">
+        <span class="eyebrow">средняя оценка</span>
+        <div class="release-score__value">{{ score_badge(track, 'из 10') }}</div>
+        <p class="muted small">{{ stats.count }} {{ plural(stats.count, 'оценка', 'оценки', 'оценок') }}</p>
+        {{ distribution(stats) }}
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container release-layout">
+    <div class="release-layout__main">
+      {{ rating_widget(track, my_rating) }}
+
+      <div class="panel" id="reviews">
+        <div class="panel__head">
+          <h2>Рецензии на трек</h2>
+          <span class="muted small">{{ reviews|length }} {{ plural(reviews|length, 'мнение', 'мнения', 'мнений') }}</span>
+        </div>
+
+        {% if current_user %}
+          <details class="review-form-wrap" {{ 'open' if not reviews }}>
+            <summary class="btn btn--gold btn--sm">Написать рецензию</summary>
+            <form method="post" action="{{ url_for('create_review', item_type='track', item_id=track.id) }}" class="form review-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="field-row">
+                <label class="field">
+                  <span>Заголовок</span>
+                  <input type="text" name="title" required minlength="3" maxlength="140" placeholder="Что делает этот трек особенным?">
+                </label>
+                <label class="field field--score">
+                  <span>Оценка</span>
+                  <select name="score" required>
+                    {% for i in range(10, 0, -1) %}<option value="{{ i }}">{{ i }}/10</option>{% endfor %}
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Текст рецензии</span>
+                <textarea name="body" rows="5" required minlength="20" maxlength="8000" placeholder="Опишите впечатление от трека…"></textarea>
+              </label>
+              <button class="btn btn--gold" type="submit">Опубликовать</button>
+            </form>
+          </details>
+        {% else %}
+          <p class="panel__hint"><a class="link-gold" href="{{ url_for('login', next=request.path) }}">Войдите</a>, чтобы написать рецензию.</p>
+        {% endif %}
+
+        <div class="review-list">
+          {% for review in reviews %}{{ review_card(review, show_item=False) }}{% else %}
+            <p class="muted">Рецензий пока нет. Первое слово за вами.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      {{ report_box(track) }}
+    </div>
+
+    <aside class="release-layout__aside">
+      <div class="aside-card">
+        <span class="eyebrow">с этого альбома</span>
+        <div class="mini-list">
+          {% for sibling in siblings %}
+            <a class="mini-list__row" href="{{ sibling.url }}">
+              <span>{{ sibling.title }}</span>
+              <small>{{ sibling.duration|duration }}</small>
+            </a>
+          {% endfor %}
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('album_page', album_id=track.album_id) }}">Открыть «{{ track.album_title }}»</a>
+      </div>
+      <div class="aside-card" id="audio">
+        <span class="eyebrow">аудио</span>
+        {% if has_audio %}
+          <p class="muted small">Для этого трека загружен MP3 — он играет в плеере в оригинале.</p>
+        {% else %}
+          <p class="muted small">Сейчас в плеере демо-превью. Можно добавить свой MP3-файл.</p>
+        {% endif %}
+        {% if current_user %}
+          <form method="post" action="{{ url_for('upload_track_audio', track_id=track.id) }}" enctype="multipart/form-data" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="field">
+              <span>MP3-файл, до 40 МБ</span>
+              <input type="file" name="audio" accept="audio/mpeg,.mp3" required aria-label="Загрузить MP3-файл">
+            </label>
+            <button class="btn btn--ghost btn--sm" type="submit">Загрузить аудио</button>
+          </form>
+        {% else %}
+          <p class="muted small"><a class="link-gold" href="{{ url_for('login', next=request.path) }}">Войдите</a>, чтобы добавить аудио.</p>
+        {% endif %}
+        <a class="btn btn--ghost btn--sm" href="https://music.yandex.ru/search?text={{ (track.artist_name ~ ' ' ~ track.title)|urlencode }}" target="_blank" rel="noopener">Найти на Яндекс Музыке ↗</a>
+        <a class="btn btn--ghost btn--sm" href="https://music.youtube.com/search?q={{ (track.artist_name ~ ' ' ~ track.title)|urlencode }}" target="_blank" rel="noopener">Найти на YouTube Music ↗</a>
+        {% if track.source_url %}
+          <a class="btn btn--ghost btn--sm" href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">Открыть на {{ track.source_name or 'площадке' }} ↗</a>
+        {% endif %}
+        <p class="muted small">Импорт напрямую из VK Музыки или Яндекс Музыки недоступен: сервисы не отдают треки для встраивания. Свой файл добавить можно.</p>
+      </div>
+
+      <div class="aside-card">
+        <span class="eyebrow">оценка трека</span>
+        <p class="muted small">Оценки треков и альбомов считаются отдельно. Ваш профиль собирает и те, и другие.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

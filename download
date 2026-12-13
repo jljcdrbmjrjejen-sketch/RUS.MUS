@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+resonance.db
+resonance.db-wal
+resonance.db-shm
+data/
+media/audio/
+static/uploads/
+.git/
+.venv/

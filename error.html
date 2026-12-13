@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="error-page">
+  <div class="container">
+    <span class="error-page__code">{{ code }}</span>
+    <h1>{{ title }}</h1>
+    <p class="lead">{{ message }}</p>
+    <div class="error-page__actions">
+      <a class="btn btn--gold" href="{{ url_for('home') }}">На главную</a>
+      <a class="btn btn--ghost" href="{{ url_for('catalog') }}">В каталог</a>
+    </div>
+    <div class="error-page__wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Обратная связь — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">мы читаем</span>
+    <h1>Обратная связь</h1>
+    <p class="lead">Нашли ошибку, хотите предложить релиз или просто сказать спасибо? Напишите — это важно.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container split split--wide">
+    <div class="split__main">
+      <div class="panel">
+        <form method="post" action="{{ url_for('feedback') }}" class="form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field-row">
+            <label class="field">
+              <span>Имя</span>
+              <input type="text" name="name" value="{{ form.name }}" required maxlength="80">
+            </label>
+            <label class="field">
+              <span>Почта для ответа</span>
+              <input type="email" name="email" value="{{ form.email }}" required>
+            </label>
+          </div>
+          <label class="field">
+            <span>Тема</span>
+            <input type="text" name="subject" value="{{ form.subject }}" required minlength="3" maxlength="140" placeholder="Например: предложение по каталогу">
+          </label>
+          <label class="field">
+            <span>Сообщение</span>
+            <textarea name="message" rows="7" required minlength="10" maxlength="5000" placeholder="Расскажите подробнее…">{{ form.message }}</textarea>
+          </label>
+          <button class="btn btn--gold" type="submit">Отправить</button>
+        </form>
+      </div>
+    </div>
+
+    <aside class="split__aside">
+      <div class="aside-card aside-card--gold">
+        <span class="eyebrow">что можно прислать</span>
+        <ul class="bullet-list">
+          <li>Ошибку или странное поведение сайта</li>
+          <li>Идею новой функции или раздела</li>
+          <li>Релиз, которого не хватает в каталоге</li>
+          <li>Слова благодарности команде</li>
+        </ul>
+      </div>
+      <div class="aside-card">
+        <span class="eyebrow">сообщество</span>
+        <p class="muted small">Для общих разговоров о музыке лучше подойдут обсуждения — там отвечают и другие слушатели.</p>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('discussions') }}">Перейти в обсуждения</a>
+      </div>
+      {% if current_user %}
+        <div class="aside-card">
+          <span class="eyebrow">вы вошли как</span>
+          <p class="muted small">@{{ current_user.username }} · {{ current_user.email }}<br>Обращение привяжется к аккаунту.</p>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

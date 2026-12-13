@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import album_card, cover, score_badge, favorite_button, empty_state, play_button with context %}
+{% block title %}Избранное — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">личная полка</span>
+    <h1>Избранное</h1>
+    <p class="lead">Альбомы и треки, к которым хочется возвращаться. {{ albums|length + tracks|length }} {{ plural(albums|length + tracks|length, 'запись', 'записи', 'записей') }} в коллекции.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    {% if not albums and not tracks %}
+      {{ empty_state('Полка пока пуста', 'Добавляйте альбомы и треки в избранное — они соберутся здесь.', url_for('catalog'), 'Найти музыку') }}
+    {% endif %}
+
+    {% if albums %}
+      <div class="section-head section-head--left">
+        <div><span class="eyebrow">альбомы</span><h2>{{ albums|length }}</h2></div>
+      </div>
+      <div class="album-grid album-grid--3">
+        {% for item in albums %}
+          <div class="fav-card">
+            {{ album_card(item) }}
+            {{ favorite_button(item, true) }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if tracks %}
+      <div class="section-head section-head--left section-head--spaced">
+        <div><span class="eyebrow">треки</span><h2>{{ tracks|length }}</h2></div>
+      </div>
+      <div class="track-list">
+        {% for item in tracks %}
+          <div class="track-card">
+            <a href="{{ item.url }}" class="track-card__cover">{{ cover(item, 'sm') }}</a>
+            {{ play_button(item) }}
+            <div class="track-card__main">
+              <a class="track-card__title" href="{{ item.url }}">{{ item.title }}</a>
+              <span class="muted small">{{ item.artist_name }}{% if item.feat %} <em class="feat">feat. {{ item.feat }}</em>{% endif %} · {{ item.album_title }}</span>
+            </div>
+            <span class="track-card__duration">{{ item.duration|duration }}</span>
+            {{ score_badge(item) }}
+            {{ favorite_button(item, true) }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

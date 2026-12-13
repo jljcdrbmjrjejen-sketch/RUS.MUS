@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "macros.html" import album_card, track_row with context %}
+{% block title %}Поиск музыки{% if q %} — {{ q }}{% endif %} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head search-head">
+  <div class="container">
+    <span class="eyebrow">агрегатор площадок</span>
+    <h1>Поиск музыки</h1>
+    <p class="lead">Один запрос — результаты из каталога «Резонанса» и с музыкальных площадок. Введите название трека или исполнителя.</p>
+
+    <form class="search-form" method="get" action="{{ url_for('search_page') }}" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input type="search" name="q" value="{{ q }}" placeholder="Например, Big Baby Tape или Название песни" aria-label="Поисковый запрос" autofocus>
+      {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+      <button class="btn btn--gold" type="submit">Искать</button>
+    </form>
+
+    <div class="provider-chips" aria-label="Площадки">
+      {% for p in providers %}
+        {% if p.ok and q %}
+          {% if source == p.id %}
+            <a class="provider-chip is-on is-active" href="{{ url_for('search_page', q=q) }}" title="Сбросить фильтр">{{ p.name }}<span>{{ p.count }}</span></a>
+          {% else %}
+            <a class="provider-chip is-on" href="{{ url_for('search_page', q=q, source=p.id) }}" title="Показать только {{ p.name }}">{{ p.name }}{% if p.count %}<span>{{ p.count }}</span>{% endif %}</a>
+          {% endif %}
+        {% elif p.ok %}
+          <span class="provider-chip is-on" title="{{ p.name }}: доступно">{{ p.name }}</span>
+        {% else %}
+          <span class="provider-chip is-off" title="{{ p.note }}">{{ p.name }}<small>{{ 'нет API' if p.id == 'vk' else 'нужен ключ' }}</small></span>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if q %}
+<section class="section section--top">
+  <div class="container">
+    {% if local_albums or local_tracks %}
+      <div class="section-head">
+        <div><span class="eyebrow">уже в резонансе</span><h2>В каталоге</h2></div>
+        <a class="link-gold" href="{{ url_for('catalog', q=q) }}">Смотреть в каталоге →</a>
+      </div>
+      {% if local_albums %}
+        <div class="album-grid album-grid--3">
+          {% for item in local_albums %}{{ album_card(item) }}{% endfor %}
+        </div>
+      {% endif %}
+      {% if local_tracks %}
+        <div class="panel search-local-tracks">
+          <div class="track-list">
+            {% for item in local_tracks %}{{ track_row(item, loop.index) }}{% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+
+    <div class="section-head {{ 'section-head--spaced' if local_albums or local_tracks }}">
+      <div><span class="eyebrow">живой поиск</span><h2>На площадках</h2></div>
+      <span class="muted small">{{ external|length }} {{ plural(external|length, 'результат', 'результата', 'результатов') }}</span>
+    </div>
+
+    {% if external %}
+      <div class="search-results">
+        {% for item in external %}
+          <article class="search-result">
+            <span class="search-result__cover">
+              <span class="search-result__fallback">{{ item.title|initials }}</span>
+              {% if item.cover %}
+                <img src="{{ item.cover }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+              {% endif %}
+            </span>
+            <div class="search-result__body">
+              <span class="search-source">{{ item.links|map(attribute='source')|join(' · ') }}</span>
+              <b>{{ item.title }}</b>
+              <span class="search-result__artist">{{ item.artist }}</span>
+              {% if item.album %}<small>{{ item.album }}{% if item.year %} · {{ item.year }}{% endif %}</small>{% endif %}
+              <div class="search-result__actions">
+                {% if item.preview %}<button type="button" class="preview-btn js-preview" data-preview="{{ item.preview }}">▶ 30 сек</button>{% endif %}
+                {% if current_user %}
+                  <form method="post" action="{{ url_for('import_track') }}" class="import-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="title" value="{{ item.title }}">
+                    <input type="hidden" name="artist" value="{{ item.artist }}">
+                    <input type="hidden" name="album" value="{{ item.album }}">
+                    <input type="hidden" name="cover" value="{{ item.cover }}">
+                    <input type="hidden" name="year" value="{{ item.year }}">
+                    <input type="hidden" name="source" value="{{ item.links[0].source if item.links else '' }}">
+                    <input type="hidden" name="source_url" value="{{ item.links[0].url if item.links else '' }}">
+                    <button type="submit" class="btn btn--ghost btn--sm">+ В каталог</button>
+                  </form>
+                {% else %}
+                  <a class="muted small" href="{{ url_for('login', next=request.full_path) }}">Войти, чтобы добавить</a>
+                {% endif %}
+                <span class="muted small">{{ item.links|length }} {{ plural(item.links|length, 'площадка', 'площадки', 'площадок') }}</span>
+              </div>
+              <div class="search-result__platforms">
+                {% for link in item.links %}
+                  <a class="source-link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.source }} ↗</a>
+                {% endfor %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-state__mark">◈</span>
+        <h3>Пока ничего не нашлось</h3>
+        <p>Попробуйте другой запрос или откройте поиск на самих площадках — ссылки ниже.</p>
+      </div>
+    {% endif %}
+
+    <div class="platform-links">
+      <span class="muted small">Искать на площадках:</span>
+      <a href="https://music.apple.com/ru/search?term={{ q|urlencode }}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
+      <a href="https://open.spotify.com/search/{{ q|urlencode }}" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
+      <a href="https://music.youtube.com/search?q={{ q|urlencode }}" target="_blank" rel="noopener noreferrer">YouTube Music ↗</a>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="section section--top">
+  <div class="container split split--wide">
+    <div class="split__main">
+      <div class="panel">
+        <span class="eyebrow">с чего начать</span>
+        <h2>Попробуйте найти</h2>
+        <div class="hint-chips">
+          {% for hint in ['Big Baby Tape', 'Oxxxymiron', 'Скриптонит', 'Хаски', 'MORGENSHTERN', 'Баста', 'PHARAOH', 'Boulevard Depo', 'Егор Крид', 'YASMI'] %}
+            <a class="hint-chip" href="{{ url_for('search_page', q=hint) }}">{{ hint }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="panel">
+        <span class="eyebrow">вопросы и ответы</span>
+        <h2>Как работает поиск</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>Откуда берутся результаты?</summary>
+            <p>Из открытых поисковых API музыкальных площадок в момент запроса. Это не демо-данные: ссылки, обложки и исполнители приходят от самих сервисов.</p>
+          </details>
+          <details>
+            <summary>Почему не все площадки сразу доступны?</summary>
+            <p>Apple Music и Deezer работают без ключей. Spotify, SoundCloud, YouTube Music и Яндекс Музыке нужны собственные API-ключи — их можно задать в переменных окружения. VK Музыка не предоставляет публичный поиск.</p>
+          </details>
+          <details>
+            <summary>Можно ли слушать прямо здесь?</summary>
+            <p>Да: у результатов с превью есть кнопка «30 сек», а треки каталога играют в нижнем плеере. Полные версии открываются по ссылке на площадке.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+    <aside class="split__aside">
+      <div class="aside-card aside-card--gold">
+        <span class="eyebrow">подключено сейчас</span>
+        <ul class="stat-list">
+          {% for p in providers %}
+            <li><span>{{ p.name }}</span><b>{{ 'да' if p.ok else 'нужен ключ' }}</b></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="aside-card">
+        <span class="eyebrow">ключи</span>
+        <p class="muted small">Spotify: <code>SPOTIFY_CLIENT_ID</code> и <code>SPOTIFY_CLIENT_SECRET</code><br>YouTube Music: <code>YOUTUBE_API_KEY</code><br>SoundCloud: <code>SOUNDCLOUD_CLIENT_ID</code><br>Яндекс Музыка: <code>YANDEX_MUSIC_TOKEN</code></p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endif %}
+
+<audio id="preview-audio" preload="none"></audio>
+{% endblock %}

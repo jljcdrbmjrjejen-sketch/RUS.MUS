@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Резонанс — оценивай музыку, находи своё{% endblock %}</title>
+  <meta name="description" content="Резонанс — сообщество для оценки альбомов и треков, рецензий и обсуждений музыки.">
+  {% if public_base_url %}<link rel="canonical" href="{{ public_base_url }}{{ request.path }}">{% endif %}
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% from "macros.html" import avatar as user_avatar with context %}
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="logo" href="{{ url_for('home') }}" aria-label="Резонанс — на главную">
+        <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="logo-text">резонанс</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Основная навигация">
+        <a href="{{ url_for('catalog') }}" class="{{ 'is-active' if request.endpoint in ('catalog', 'album_page', 'track_page') }}">Каталог</a>
+        <a href="{{ url_for('artists_page') }}" class="{{ 'is-active' if request.endpoint in ('artists_page', 'artist_page') }}">Артисты</a>
+        <a href="{{ url_for('discoveries') }}" class="{{ 'is-active' if request.endpoint == 'discoveries' }}">Открытия</a>
+        <a href="{{ url_for('reviews_page') }}" class="{{ 'is-active' if request.endpoint in ('reviews_page', 'review_page') }}">Рецензии</a>
+        <a href="{{ url_for('discussions') }}" class="{{ 'is-active' if request.endpoint in ('discussions', 'thread_page') }}">Обсуждения</a>
+      </nav>
+
+      <div class="nav-actions">
+        <form class="nav-search" method="get" action="{{ url_for('search_page') }}" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Поиск музыки" aria-label="Поиск музыки">
+        </form>
+
+        {% if current_user %}
+          <a class="icon-btn icon-btn--bell" href="{{ url_for('notifications') }}" aria-label="Уведомления{% if unread_count %}, новых: {{ unread_count }}{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+            {% if unread_count %}<span class="badge-dot" aria-hidden="true">{{ unread_count if unread_count < 10 else '9+' }}</span>{% endif %}
+          </a>
+          <details class="user-menu">
+            <summary>
+              {{ user_avatar(current_user) }}
+              <span class="user-menu__name">@{{ current_user.username }}</span>
+            </summary>
+            <div class="user-menu__panel">
+              <a href="{{ url_for('cabinet') }}">Личный кабинет</a>
+              <a href="{{ url_for('favorites') }}">Избранное</a>
+              <a href="{{ url_for('history') }}">История просмотров</a>
+              <a href="{{ url_for('user_page', username=current_user.username) }}">Моя страница</a>
+              <a href="{{ url_for('settings') }}">Настройки профиля</a>
+              <a href="{{ url_for('feedback') }}">Обратная связь</a>
+              <form method="post" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Выйти</button>
+              </form>
+            </div>
+          </details>
+        {% else %}
+          <a class="btn btn--ghost btn--sm" href="{{ url_for('login') }}">Войти</a>
+          <a class="btn btn--gold btn--sm" href="{{ url_for('register') }}">Регистрация</a>
+        {% endif %}
+
+        <details class="burger">
+          <summary aria-label="Меню"><span></span><span></span><span></span></summary>
+          <div class="burger__panel">
+            <a href="{{ url_for('search_page') }}">Поиск</a>
+            <a href="{{ url_for('catalog') }}">Каталог</a>
+            <a href="{{ url_for('artists_page') }}">Артисты</a>
+            <a href="{{ url_for('discoveries') }}">Открытия</a>
+            <a href="{{ url_for('reviews_page') }}">Рецензии</a>
+            <a href="{{ url_for('discussions') }}">Обсуждения</a>
+            {% if current_user %}
+              <a href="{{ url_for('cabinet') }}">Личный кабинет</a>
+              <a href="{{ url_for('favorites') }}">Избранное</a>
+              <a href="{{ url_for('history') }}">История</a>
+              <a href="{{ url_for('settings') }}">Настройки</a>
+            {% else %}
+              <a href="{{ url_for('login') }}">Войти</a>
+              <a href="{{ url_for('register') }}">Регистрация</a>
+            {% endif %}
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container flash-wrap">
+        {% for category, message in messages %}
+          <div class="flash flash--{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="{{ url_for('home') }}">
+          <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="logo-text">резонанс</span>
+        </a>
+        <p>Пространство для тех, кто слушает внимательно. Оценивайте релизы, пишите рецензии и находите своё.</p>
+      </div>
+      <div class="footer-col">
+        <span class="footer-heading">Слушать</span>
+        <a href="{{ url_for('catalog') }}">Каталог</a>
+        <a href="{{ url_for('artists_page') }}">Исполнители</a>
+        <a href="{{ url_for('discoveries') }}">Музыкальные открытия</a>
+        <a href="{{ url_for('reviews_page') }}">Рецензии</a>
+        <a href="{{ url_for('charts') }}">Чарты</a>
+      </div>
+      <div class="footer-col">
+        <span class="footer-heading">Сообщество</span>
+        <a href="{{ url_for('discussions') }}">Обсуждения</a>
+        <a href="{{ url_for('feedback') }}">Обратная связь</a>
+        {% if current_user %}<a href="{{ url_for('cabinet') }}">Личный кабинет</a>{% else %}<a href="{{ url_for('register') }}">Стать участником</a>{% endif %}
+      </div>
+      <div class="footer-col">
+        <span class="footer-heading">Связь или предложение</span>
+        <a href="mailto:jljcdrbmjrjejen@gmail.com">jljcdrbmjrjejen@gmail.com</a>
+        <span>Идеи, вопросы и предложения по «Резонансу»</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="player" id="player" hidden>
+    <div class="player__inner">
+      <button class="player__toggle" id="player-toggle" type="button" aria-label="Воспроизвести">
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg>
+      </button>
+      <div class="player__track">
+        <span class="player__cover" id="player-cover" aria-hidden="true"></span>
+        <span class="player__meta">
+          <b id="player-title"></b>
+          <small id="player-artist"></small>
+        </span>
+      </div>
+      <div class="player__timeline">
+        <span id="player-current">0:00</span>
+        <input type="range" id="player-seek" min="0" max="100" step="0.1" value="0" aria-label="Позиция трека">
+        <span id="player-total">0:00</span>
+      </div>
+      <div class="player__controls">
+        <button type="button" id="player-prev" aria-label="Предыдущий трек"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7"></path></svg></button>
+        <button type="button" id="player-next" aria-label="Следующий трек"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7"></path></svg></button>
+        <button type="button" id="player-mute" aria-label="Выключить звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg></button>
+        <button type="button" id="player-close" aria-label="Закрыть плеер"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      </div>
+      <audio id="audio" preload="auto"></audio>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/player.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "macros.html" import cover, score_badge, rating_widget, favorite_button, track_row, review_card, distribution, empty_state, report_box with context %}
+{% block title %}{{ album.title }} — {{ album.artist_name }} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="release-hero">
+  <div class="container">
+    <nav class="breadcrumbs">
+      <a href="{{ url_for('home') }}">Главная</a><span>/</span>
+      <a href="{{ url_for('catalog') }}">Каталог</a><span>/</span>
+      <span>{{ album.title }}</span>
+    </nav>
+
+    <div class="release-hero__grid">
+      <div class="release-hero__cover">{{ cover(album, 'xl') }}</div>
+      <div class="release-hero__info">
+        <span class="eyebrow">альбом · {{ album.genre }}</span>
+        <h1>{{ album.title }}</h1>
+        <p class="release-hero__artist"><a href="{{ url_for('artist_page', artist_id=album.artist_id) }}">{{ album.artist_name }}</a></p>
+        <div class="release-hero__meta">
+          <span>{{ album.year }}</span>
+          <span>{{ tracks|length }} {{ plural(tracks|length, 'трек', 'трека', 'треков') }}</span>
+          <span>{{ tracks|sum(attribute='duration')|duration }}</span>
+          <span>в избранном: {{ favorite_count }}</span>
+        </div>
+        <p class="release-hero__desc">{{ album.description }}</p>
+        <div class="release-hero__actions">
+          <button type="button" class="btn btn--gold js-play-album" data-list="#tracklist">Слушать альбом</button>
+          {{ favorite_button(album, my_favorite) }}
+          <a class="btn btn--ghost" href="#rate">Оценить альбом</a>
+          <a class="btn btn--ghost" href="#reviews">Рецензии ({{ reviews|length }})</a>
+        </div>
+      </div>
+
+      <aside class="release-score">
+        <span class="eyebrow">средняя оценка</span>
+        <div class="release-score__value">
+          {{ score_badge(album, 'из 10') }}
+        </div>
+        <p class="muted small">{{ stats.count }} {{ plural(stats.count, 'оценка', 'оценки', 'оценок') }} от слушателей</p>
+        {{ distribution(stats) }}
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container release-layout">
+    <div class="release-layout__main">
+      <div class="panel" id="tracklist">
+        <div class="panel__head">
+          <h2>Трек-лист</h2>
+          <span class="muted small">{{ tracks|length }} {{ plural(tracks|length, 'трек', 'трека', 'треков') }}</span>
+        </div>
+        <div class="track-list track-list--album">
+          {% for track in tracks %}{{ track_row(track, loop.index) }}{% endfor %}
+        </div>
+      </div>
+
+      {{ rating_widget(album, my_rating) }}
+
+      <div class="panel" id="reviews">
+        <div class="panel__head">
+          <h2>Рецензии</h2>
+          <span class="muted small">{{ reviews|length }} {{ plural(reviews|length, 'мнение', 'мнения', 'мнений') }}</span>
+        </div>
+
+        {% if current_user %}
+          <details class="review-form-wrap" {{ 'open' if not reviews }}>
+            <summary class="btn btn--gold btn--sm">Написать рецензию</summary>
+            <form method="post" action="{{ url_for('create_review', item_type='album', item_id=album.id) }}" class="form review-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="field-row">
+                <label class="field">
+                  <span>Заголовок</span>
+                  <input type="text" name="title" required minlength="3" maxlength="140" placeholder="О чём эта пластинка для вас?">
+                </label>
+                <label class="field field--score">
+                  <span>Оценка</span>
+                  <select name="score" required>
+                    {% for i in range(10, 0, -1) %}<option value="{{ i }}">{{ i }}/10</option>{% endfor %}
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Текст рецензии</span>
+                <textarea name="body" rows="6" required minlength="20" maxlength="8000" placeholder="Расскажите, что услышали: сильные места, контекст, кому стоит слушать…"></textarea>
+              </label>
+              <button class="btn btn--gold" type="submit">Опубликовать</button>
+            </form>
+          </details>
+        {% else %}
+          <p class="panel__hint"><a class="link-gold" href="{{ url_for('login', next=request.path) }}">Войдите</a>, чтобы написать рецензию.</p>
+        {% endif %}
+
+        <div class="review-list">
+          {% for review in reviews %}{{ review_card(review, show_item=False) }}{% else %}
+            <p class="muted">Пока никто не написал рецензию. У вас есть шанс быть первым.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      {{ report_box(album) }}
+    </div>
+
+    <aside class="release-layout__aside">
+      <div class="aside-card">
+        <span class="eyebrow">артист</span>
+        <div class="artist-mini">
+          <span class="artist-mini__mark">{{ album.artist_name|initials }}</span>
+          <div>
+            <b>{{ artist.name }}</b>
+            <small>{{ artist.country }} · {{ artist.genre }}</small>
+          </div>
+        </div>
+        <p class="muted small">{{ artist.bio }}</p>
+      </div>
+
+      <div class="aside-card">
+        <span class="eyebrow">ваша полка</span>
+        <p class="muted small">Оценка и избранное хранятся в личном кабинете.</p>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('favorites') if current_user else url_for('register') }}">{{ 'Перейти в избранное' if current_user else 'Создать профиль' }}</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if related %}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">рядом на полке</span><h2>Похожая музыка</h2></div>
+      <a class="link-gold" href="{{ url_for('catalog', genre=album.genre) }}">Все {{ album.genre }} →</a>
+    </div>
+    <div class="album-grid album-grid--3">
+      {% from "macros.html" import album_card with context %}
+      {% for item in related %}{{ album_card(item) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

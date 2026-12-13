@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, achievement_badge, review_card, cover with context %}
+{% block title %}Личный кабинет — Резонанс{% endblock %}
+
+{% block content %}
+<section class="profile-hero profile-hero--cabinet">
+  <div class="container profile-hero__inner">
+    {{ avatar(current_user, 'xl') }}
+    <div class="profile-hero__main">
+      <span class="eyebrow">личный кабинет</span>
+      <h1>С возвращением, @{{ current_user.username }}</h1>
+      <p class="muted">{{ current_user.bio or 'Здесь собрано всё, что вы слушали, оценили и написали.' }}</p>
+      <div class="profile-hero__actions">
+        <a class="btn btn--gold btn--sm" href="{{ url_for('favorites') }}">Избранное</a>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('settings') }}">Настройки</a>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('user_page', username=current_user.username) }}">Моя страница</a>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('notifications') }}">Уведомления{% if unread_count %} · {{ unread_count }}{% endif %}</a>
+      </div>
+    </div>
+    <div class="profile-hero__stats">
+      <div class="stat"><b>{{ stats.ratings }}</b><span>оценок</span></div>
+      <div class="stat"><b>{{ stats.reviews }}</b><span>{{ plural(stats.reviews, 'рецензия', 'рецензии', 'рецензий') }}</span></div>
+      <div class="stat"><b>{{ stats.favorites }}</b><span>в избранном</span></div>
+      <div class="stat"><b>{{ stats.avg_given if stats.avg_given is not none else '—' }}</b><span>средняя</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">коллекция знаков</span><h2>Достижения</h2></div>
+      <span class="muted small">{{ achievements|selectattr('unlocked')|list|length }} из {{ achievements|length }}</span>
+    </div>
+    <div class="achievement-grid">
+      {% for a in achievements %}{{ achievement_badge(a) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container split split--wide">
+    <div class="split__main">
+      <div class="panel">
+        <div class="panel__head"><h2>Последние оценки</h2><a class="link-gold small" href="{{ url_for('catalog') }}">Оценить ещё →</a></div>
+        {% if rated_items %}
+          <div class="rated-list">
+            {% for rating, item in rated_items %}
+              <a class="rated-row" href="{{ item.url }}">
+                {{ cover(item, 'sm') }}
+                <span class="rated-row__main">
+                  <b>{{ item.title }}</b>
+                  <small>{{ item.artist_name }} · {{ rating.created_at|human_date }}</small>
+                </span>
+                <span class="rated-row__score">{{ rating.score }}<small>/10</small></span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">Вы ещё не поставили ни одной оценки. <a class="link-gold" href="{{ url_for('catalog') }}">Начните с каталога</a>.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h2>Мои рецензии</h2><span class="muted small">{{ stats.reviews }}</span></div>
+        <div class="review-list">
+          {% for review in reviews %}{{ review_card(review) }}{% else %}
+            <p class="muted">Пока нет рецензий. <a class="link-gold" href="{{ url_for('catalog') }}">Выберите релиз</a> и напишите первое мнение.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <aside class="split__aside">
+      <div class="aside-card">
+        <span class="eyebrow">уведомления</span>
+        <div class="mini-list">
+          {% for n in notifications %}
+            <a class="mini-list__row {{ 'is-unread' if not n.is_read }}" href="{{ url_for('notification_open', notification_id=n.id) }}">
+              <span>{{ n.text }}</span>
+              <small>{{ n.created_at|human_date }}</small>
+            </a>
+          {% else %}
+            <p class="muted small">Новых уведомлений нет.</p>
+          {% endfor %}
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('notifications') }}">Все уведомления</a>
+      </div>
+
+      <div class="aside-card">
+        <span class="eyebrow">мои темы</span>
+        <div class="mini-list">
+          {% for thread in threads %}
+            <a class="mini-list__row" href="{{ url_for('thread_page', thread_id=thread.id) }}">
+              <span>{{ thread.title }}</span>
+              <small>{{ thread.created_at|human_date }}</small>
+            </a>
+          {% else %}
+            <p class="muted small">Тем пока нет.</p>
+          {% endfor %}
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('discussions') }}">В обсуждения</a>
+      </div>
+
+      <div class="aside-card">
+        <span class="eyebrow">история</span>
+        <div class="mini-list">
+          {% for item in history_items %}
+            <a class="mini-list__row" href="{{ item.url }}">
+              <span>{{ item.title }}</span>
+              <small>{{ item.viewed_at|human_date }}</small>
+            </a>
+          {% else %}
+            <p class="muted small">Пока пусто.</p>
+          {% endfor %}
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('history') }}">Вся история</a>
+      </div>
+
+      <div class="aside-card">
+        <span class="eyebrow">обращения</span>
+        <div class="mini-list">
+          {% for f in feedback_items %}
+            <div class="mini-list__row">
+              <span>{{ f.subject }}</span>
+              <small>{{ f.created_at|human_date }}</small>
+            </div>
+          {% else %}
+            <p class="muted small">Вы ещё не писали нам.</p>
+          {% endfor %}
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('feedback') }}">Написать</a>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

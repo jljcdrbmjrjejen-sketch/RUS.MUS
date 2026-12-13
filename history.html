@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import cover, play_button, empty_state with context %}
+{% block title %}История просмотров — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">что вы уже слушали</span>
+    <h1>История просмотров</h1>
+    <p class="lead">Последние открытые альбомы и треки. История хранится в вашем аккаунте.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container narrow">
+    {% if items %}
+      <div class="history-list">
+        {% for item in items %}
+          <div class="history-row">
+            <a class="history-row__main" href="{{ item.url }}">
+              {{ cover(item, 'sm') }}
+              <span>
+                <b>{{ item.title }}</b>
+                <small>{{ 'Альбом' if item.type == 'album' else 'Трек' }} · {{ item.artist_name }}{% if item.type == 'track' and item.album_title %} · {{ item.album_title }}{% endif %}</small>
+              </span>
+            </a>
+            <span class="history-row__date muted small">{{ item.viewed_at|human_date }}</span>
+            {% if item.type == 'track' %}{{ play_button(item) }}{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('История пуста', 'Откройте любой альбом или трек — он появится здесь.', url_for('catalog'), 'Перейти в каталог') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

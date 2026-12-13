@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, achievement_badge, review_card, album_card, cover, empty_state with context %}
+{% block title %}@{{ profile.username }} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="profile-hero">
+  <div class="container profile-hero__inner">
+    {{ avatar(profile, 'xl') }}
+    <div class="profile-hero__main">
+      <span class="eyebrow">слушатель с {{ profile.created_at[0:4] }}</span>
+      <h1>@{{ profile.username }}</h1>
+      <p class="muted">{{ profile.bio or 'Пока без описания. Но музыка говорит громче слов.' }}</p>
+      <div class="profile-hero__actions">
+        {% if current_user and current_user.id == profile.id %}
+          <a class="btn btn--gold btn--sm" href="{{ url_for('settings') }}">Настроить профиль</a>
+          <a class="btn btn--ghost btn--sm" href="{{ url_for('cabinet') }}">Личный кабинет</a>
+        {% else %}
+          <span class="muted small">В «Резонансе» с {{ profile.created_at|human_date }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="profile-hero__stats">
+      <div class="stat"><b>{{ stats.ratings }}</b><span>оценок</span></div>
+      <div class="stat"><b>{{ stats.avg_given if stats.avg_given is not none else '—' }}</b><span>средняя</span></div>
+      <div class="stat"><b>{{ stats.reviews }}</b><span>{{ plural(stats.reviews, 'рецензия', 'рецензии', 'рецензий') }}</span></div>
+      <div class="stat"><b>{{ stats.favorites }}</b><span>в избранном</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">знаки отличия</span><h2>Достижения</h2></div>
+      <span class="muted small">{{ achievements|selectattr('unlocked')|list|length }} из {{ achievements|length }} открыто</span>
+    </div>
+    <div class="achievement-grid">
+      {% for a in achievements %}{{ achievement_badge(a) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container split split--wide">
+    <div class="split__main">
+      <div class="section-head">
+        <div><span class="eyebrow">перо на бумаге</span><h2>Рецензии</h2></div>
+      </div>
+      <div class="review-list">
+        {% for review in reviews %}{{ review_card(review) }}{% else %}
+          <p class="muted">Пользователь пока не написал ни одной рецензии.</p>
+        {% endfor %}
+      </div>
+
+      <div class="section-head section-head--spaced">
+        <div><span class="eyebrow">личная полка</span><h2>Избранное</h2></div>
+      </div>
+      {% if favorite_items %}
+        <div class="mini-albums">
+          {% for item in favorite_items %}
+            <a href="{{ item.url }}" class="mini-album">
+              {{ cover(item, 'sm') }}
+              <span><b>{{ item.title }}</b><small>{{ item.artist_name }}</small></span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Полка пока пуста.</p>
+      {% endif %}
+    </div>
+
+    <aside class="split__aside">
+      <div class="aside-card">
+        <span class="eyebrow">активность</span>
+        <ul class="stat-list">
+          <li><span>Оценок</span><b>{{ stats.ratings }}</b></li>
+          <li><span>Рецензий</span><b>{{ stats.reviews }}</b></li>
+          <li><span>Избранное</span><b>{{ stats.favorites }}</b></li>
+          <li><span>Тем создано</span><b>{{ stats.threads }}</b></li>
+          <li><span>Ответов</span><b>{{ stats.posts }}</b></li>
+          <li><span>Комментариев</span><b>{{ stats.comments }}</b></li>
+        </ul>
+      </div>
+
+      <div class="aside-card">
+        <span class="eyebrow">темы</span>
+        {% if threads %}
+          <div class="mini-list">
+            {% for thread in threads %}
+              <a class="mini-list__row" href="{{ url_for('thread_page', thread_id=thread.id) }}">
+                <span>{{ thread.title }}</span>
+                <small>{{ thread.created_at|human_date }}</small>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted small">Ещё не создавал темы.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

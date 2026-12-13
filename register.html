@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Резонанс{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="container auth__grid">
+    <aside class="auth__aside">
+      <span class="eyebrow">новый голос</span>
+      <h1>Начните<br>слышать иначе.</h1>
+      <p class="muted">Создайте профиль, чтобы оценивать релизы, собирать избранное, писать рецензии и обсуждать музыку с другими.</p>
+      <ul class="auth__list">
+        <li>Оценки альбомов и отдельных треков</li>
+        <li>Личная коллекция избранного</li>
+        <li>Рецензии и обсуждения</li>
+        <li>Персональные музыкальные открытия</li>
+      </ul>
+    </aside>
+
+    <div class="auth__card">
+      <h2>Создать аккаунт</h2>
+      <p class="muted small">Это займёт меньше минуты.</p>
+      <form method="post" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>Имя пользователя</span>
+          <input type="text" name="username" value="{{ form.username }}" required minlength="3" maxlength="24" autocomplete="username" placeholder="например, listener">
+        </label>
+        <label class="field">
+          <span>Почта</span>
+          <input type="email" name="email" value="{{ form.email }}" required autocomplete="email" placeholder="you@example.com">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Пароль</span>
+            <input type="password" name="password" required minlength="8" autocomplete="new-password">
+          </label>
+          <label class="field">
+            <span>Повторите пароль</span>
+            <input type="password" name="confirm" required minlength="8" autocomplete="new-password">
+          </label>
+        </div>
+        <button class="btn btn--gold btn--block" type="submit">Зарегистрироваться</button>
+      </form>
+      <p class="auth__switch">Уже с нами? <a class="link-gold" href="{{ url_for('login') }}">Войти</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

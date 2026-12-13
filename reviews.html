@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import review_card, empty_state with context %}
+{% block title %}Рецензии — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">мнения сообщества</span>
+    <h1>Рецензии</h1>
+    <p class="lead">Длинные мысли о музыке: от восторга до несогласия. Читайте, спорьте, пишите своё.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="toolbar">
+      <div class="catalog-tabs">
+        <a class="catalog-tab {{ 'is-active' if sort == 'new' }}" href="{{ url_for('reviews_page', sort='new', type=item_type) }}">Свежие</a>
+        <a class="catalog-tab {{ 'is-active' if sort == 'top' }}" href="{{ url_for('reviews_page', sort='top', type=item_type) }}">Высокие оценки</a>
+      </div>
+      <div class="catalog-tabs catalog-tabs--sub">
+        <a class="catalog-tab {{ 'is-active' if not item_type }}" href="{{ url_for('reviews_page', sort=sort) }}">Все</a>
+        <a class="catalog-tab {{ 'is-active' if item_type == 'album' }}" href="{{ url_for('reviews_page', sort=sort, type='album') }}">Альбомы</a>
+        <a class="catalog-tab {{ 'is-active' if item_type == 'track' }}" href="{{ url_for('reviews_page', sort=sort, type='track') }}">Треки</a>
+      </div>
+    </div>
+
+    {% if reviews %}
+      <div class="review-grid">
+        {% for review in reviews %}{{ review_card(review) }}{% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('Рецензий пока нет', 'Станьте первым, кто напишет развёрнутое мнение о релизе.', url_for('catalog'), 'Выбрать музыку') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
