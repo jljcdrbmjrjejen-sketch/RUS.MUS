@@ -1,0 +1,16 @@
+# Render Blueprint. Бесплатный план: без постоянного диска данные сбрасываются
+# при перезапуске. Для сохранения базы добавьте disk и пути в переменные окружения.
+services:
+  - type: web
+    name: resonance
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: waitress-serve --host=0.0.0.0 --port=$PORT --threads=8 wsgi:app
+    healthCheckPath: /
+    envVars:
+      - key: RESONANCE_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true

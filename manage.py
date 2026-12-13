@@ -12,8 +12,8 @@ import argparse
 import getpass
 import sys
 
-from app import app
 from db import get_db
+from wsgi import app
 
 DEMO_USERS = ("ksenia", "dmitry", "anya", "mark")
 

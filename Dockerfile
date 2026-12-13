@@ -8,7 +8,14 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+# Копируем только файлы «Резонанса», не задевая случайно загруженные проекты.
+COPY app.py audio.py db.py manage.py music_search.py rap_catalog.py schema.sql seed.py wsgi.py ./
+COPY templates ./templates
+COPY static/css ./static/css
+COPY static/js ./static/js
+COPY static/favicon.svg ./static/
+
+RUN mkdir -p /app/data /app/static/uploads /app/media/audio
 
 ENV RESONANCE_ENV=production
 EXPOSE 8000
