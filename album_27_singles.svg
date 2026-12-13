@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#d4af37" stop-opacity=".22"/>
+      <stop offset="100%" stop-color="#08080a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="#08080a"/>
+  <rect width="600" height="600" fill="url(#glow)"/>
+  <circle cx="300" cy="285" r="205" fill="none" stroke="#d4af37" stroke-opacity=".55"/>
+  <circle cx="300" cy="285" r="170" fill="none" stroke="#d4af37" stroke-opacity=".22"/>
+  <circle cx="300" cy="285" r="108" fill="none" stroke="#d4af37" stroke-opacity=".32"/>
+  <circle cx="300" cy="285" r="54" fill="#d4af37" fill-opacity=".1" stroke="#d4af37" stroke-opacity=".5"/>
+  <text x="300" y="318" text-anchor="middle" font-family="Georgia, serif" font-size="112" fill="#ecd495">A</text>
+  <text x="300" y="500" text-anchor="middle" font-family="Georgia, serif" font-size="27" letter-spacing="12" fill="#a09fa6">СИНГЛЫ</text>
+  <text x="300" y="540" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="20" letter-spacing="3" fill="#d4af37">Aarne</text>
+  <text x="300" y="578" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" letter-spacing="4" fill="#5d5c63">РЕЗОНАНС</text>
+</svg>
