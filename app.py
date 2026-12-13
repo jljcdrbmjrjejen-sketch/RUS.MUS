@@ -65,6 +65,15 @@ if trusted_hosts:
 MEDIA_AUDIO = os.environ.get("AUDIO_DIR") or os.path.join(app.root_path, "media", "audio")
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or os.path.join(app.root_path, "static")
 
+
+def find_track_audio(track_id):
+    """Ищет MP3 в каталоге аудио, а затем в корне проекта (для GitHub-деплоя)."""
+    for folder in (MEDIA_AUDIO, app.root_path):
+        path = os.path.join(folder, f"track_{track_id}.mp3")
+        if os.path.isfile(path):
+            return path
+    return None
+
 app.teardown_appcontext(close_db)
 
 
@@ -946,7 +955,7 @@ def track_page(track_id):
     ]
     return render_template(
         "track.html", track=track, album=album, stats=stats, reviews=reviews, siblings=siblings,
-        has_audio=os.path.isfile(os.path.join(MEDIA_AUDIO, f"track_{track_id}.mp3")),
+        has_audio=find_track_audio(track_id) is not None,
         my_rating=user_rating(g.user["id"] if g.user else None, "track", track_id),
         my_favorite=is_favorite(g.user["id"] if g.user else None, "track", track_id),
     )
@@ -994,8 +1003,8 @@ def track_audio(track_id):
     ).fetchone()
     if track is None:
         abort(404)
-    uploaded = os.path.join(MEDIA_AUDIO, f"track_{track_id}.mp3")
-    if os.path.isfile(uploaded):
+    uploaded = find_track_audio(track_id)
+    if uploaded:
         return send_file(uploaded, mimetype="audio/mpeg", conditional=True)
     data = generate_preview(track_id * 7919 + track["album_id"] * 131 + track["position"])
     headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400"}
