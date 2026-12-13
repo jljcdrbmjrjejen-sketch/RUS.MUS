@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state with context %}
+{% block title %}Уведомления — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head page-head--compact">
+  <div class="container page-head__row">
+    <div>
+      <span class="eyebrow">что нового</span>
+      <h1>Уведомления</h1>
+    </div>
+    {% if notifications %}
+      <form method="post" action="{{ url_for('notifications_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm" type="submit">Прочитать все</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container narrow">
+    {% if notifications %}
+      <div class="notification-list">
+        {% for n in notifications %}
+          <a class="notification-row {{ 'is-unread' if not n.is_read }}" href="{{ url_for('notification_open', notification_id=n.id) }}">
+            <span class="notification-row__dot"></span>
+            <span class="notification-row__text">{{ n.text }}</span>
+            <span class="notification-row__date">{{ n.created_at|human_date }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('Пока тихо', 'Здесь появятся ответы на ваши рецензии, темы и другие события.', url_for('discussions'), 'В обсуждения') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

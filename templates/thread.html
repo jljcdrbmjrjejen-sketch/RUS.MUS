@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar with context %}
+{% block title %}{{ thread.title }} — Обсуждения — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head page-head--compact">
+  <div class="container">
+    <nav class="breadcrumbs">
+      <a href="{{ url_for('home') }}">Главная</a><span>/</span>
+      <a href="{{ url_for('discussions') }}">Обсуждения</a><span>/</span>
+      <span>{{ thread.title|truncate(48) }}</span>
+    </nav>
+    <h1 class="thread-title">{{ thread.title }}</h1>
+    <p class="muted small">Тема @{{ thread.username }} · {{ thread.created_at|human_date }}</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container narrow">
+    <div class="post-list" id="posts">
+      <article class="post post--op">
+        <header class="post__head">
+          <a href="{{ url_for('user_page', username=thread.username) }}" class="post__author">
+            {{ avatar(thread) }}
+            <span><b>@{{ thread.username }}</b><small>автор темы · {{ thread.created_at|human_date }}</small></span>
+          </a>
+          <span class="post__num">#0</span>
+        </header>
+        <p class="post__body">{{ thread.body }}</p>
+      </article>
+
+      {% for post in posts %}
+        <article class="post">
+          <header class="post__head">
+            <a href="{{ url_for('user_page', username=post.username) }}" class="post__author">
+              {{ avatar(post) }}
+              <span><b>@{{ post.username }}</b><small>{{ post.created_at|human_date }}</small></span>
+            </a>
+            <span class="post__num">#{{ loop.index }}</span>
+          </header>
+          <p class="post__body">{{ post.body }}</p>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if current_user %}
+      <form method="post" action="{{ url_for('reply_thread', thread_id=thread.id) }}" class="form panel reply-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>Ваш ответ</span>
+          <textarea name="body" rows="4" required maxlength="3000" placeholder="Поддержите разговор…"></textarea>
+        </label>
+        <button class="btn btn--gold" type="submit">Ответить</button>
+      </form>
+    {% else %}
+      <div class="panel panel__hint">
+        <a class="link-gold" href="{{ url_for('login', next=request.path) }}">Войдите</a>, чтобы ответить в теме.
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

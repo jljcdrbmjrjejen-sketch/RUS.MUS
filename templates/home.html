@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% from "macros.html" import album_card, review_card, cover, score_badge, track_row with context %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <span class="eyebrow"><span class="pulse"></span> сообщество внимательных слушателей</span>
+      <h1>Услышь то, что <em>отзывается</em>.</h1>
+      <p class="lead">Оценивайте альбомы и треки, пишите рецензии, читайте чужие мнения и находите музыку, которую не нашёл бы сам.</p>
+      <div class="hero__actions">
+        <a class="btn btn--gold btn--lg" href="{{ url_for('catalog') }}">Открыть каталог</a>
+        {% if current_user %}
+          <a class="btn btn--ghost btn--lg" href="{{ url_for('cabinet') }}">Личный кабинет</a>
+        {% else %}
+          <a class="btn btn--ghost btn--lg" href="{{ url_for('register') }}">Стать участником</a>
+        {% endif %}
+      </div>
+      <div class="hero__stats">
+        <div class="stat"><b>{{ stats.albums }}</b><span>{{ plural(stats.albums, 'альбом', 'альбома', 'альбомов') }}</span></div>
+        <div class="stat"><b>{{ stats.tracks }}</b><span>{{ plural(stats.tracks, 'трек', 'трека', 'треков') }}</span></div>
+        <div class="stat"><b>{{ stats.reviews }}</b><span>{{ plural(stats.reviews, 'рецензия', 'рецензии', 'рецензий') }}</span></div>
+        <div class="stat"><b>{{ stats.users }}</b><span>{{ plural(stats.users, 'слушатель', 'слушателя', 'слушателей') }}</span></div>
+      </div>
+    </div>
+
+    <div class="hero__art" aria-hidden="true">
+      <div class="vinyl">
+        <div class="vinyl__grooves"></div>
+        <div class="vinyl__label">
+          <span>резонанс</span>
+          <small>33⅓</small>
+        </div>
+      </div>
+      <div class="hero__score-card">
+        <span class="hero__score-label">средняя оценка</span>
+        <b>8.4</b>
+        <span class="hero__score-stars">★★★★★</span>
+        <small>за внимание к деталям</small>
+      </div>
+      <div class="hero__note">«Музыка начинается там, где заканчиваются слова»</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">золотая полка</span>
+        <h2>Топ недели</h2>
+      </div>
+      <a class="link-gold" href="{{ url_for('catalog', sort='rating') }}">Весь каталог →</a>
+    </div>
+    <div class="top-chart">
+      {% for album in top_albums %}
+        <a class="top-chart__row" href="{{ album.url }}">
+          <span class="top-chart__rank {{ 'is-first' if loop.index == 1 }}">{{ '%02d' % loop.index }}</span>
+          {{ cover(album, 'sm') }}
+          <span class="top-chart__main">
+            <b>{{ album.title }}</b>
+            <small>{{ album.artist_name }} · {{ album.year }}</small>
+          </span>
+          <span class="genre-tag">{{ album.genre }}</span>
+          <span class="top-chart__score">{{ album.avg_score if album.avg_score is not none else '—' }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">только что вышло</span>
+        <h2>Новые релизы</h2>
+      </div>
+      <a class="link-gold" href="{{ url_for('catalog', sort='new') }}">Все новинки →</a>
+    </div>
+    <div class="album-grid">
+      {% for album in new_albums %}{{ album_card(album) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if year_albums %}
+<section class="section year-section">
+  <div class="container">
+    <div class="year-band">
+      <div class="year-band__intro">
+        <span class="eyebrow">новинки года</span>
+        <span class="year-band__number">2026</span>
+        <p class="muted">Свежие релизы, синглы и микстейпы, которые уже можно слушать в плеере.</p>
+        <a class="btn btn--gold" href="{{ url_for('catalog', year=2026) }}">Всё за 2026</a>
+      </div>
+      <div class="year-band__list">
+        {% for album in year_albums %}
+          <a class="year-row" href="{{ album.url }}">
+            {{ cover(album, 'sm') }}
+            <span class="year-row__main">
+              <b>{{ album.title }}</b>
+              <small>{{ album.artist_name }} · {{ album.genre }}</small>
+            </span>
+            <span class="year-row__score">{{ album.avg_score if album.avg_score is not none else '—' }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container split">
+    <div class="split__main">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">сейчас слушают</span>
+          <h2>Популярные треки</h2>
+        </div>
+        <a class="link-gold" href="{{ url_for('charts') }}">Чарты →</a>
+      </div>
+      <div class="panel">
+        <div class="track-list">
+          {% for track in popular_tracks %}{{ track_row(track, loop.index) }}{% else %}
+            <p class="muted">Пока нет оценённых треков.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <aside class="split__aside">
+      <div class="aside-card">
+        <span class="eyebrow">на сцене</span>
+        <h3>Популярные исполнители</h3>
+        <div class="popular-artists">
+          {% for artist in popular_artist_rows %}
+            <a class="popular-artist" href="{{ url_for('artist_page', artist_id=artist.id) }}">
+              {% if artist.photo_file %}
+                <img src="{{ media_url(artist.photo_file) }}" alt="{{ artist.name }}" loading="lazy">
+              {% elif artist.top_cover %}
+                <img src="{{ media_url(artist.top_cover) }}" alt="" loading="lazy">
+              {% else %}
+                <span class="popular-artist__mark">{{ artist.name|initials }}</span>
+              {% endif %}
+              <span><b>{{ artist.name }}</b><small>{{ artist.track_count }} {{ plural(artist.track_count, 'трек', 'трека', 'треков') }}</small></span>
+            </a>
+          {% endfor %}
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('artists_page') }}">Все исполнители</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split">
+    <div class="split__main">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">голоса сообщества</span>
+          <h2>Последние рецензии</h2>
+        </div>
+        <a class="link-gold" href="{{ url_for('reviews_page') }}">Все →</a>
+      </div>
+      <div class="review-list">
+        {% for review in latest_reviews %}{{ review_card(review) }}{% else %}
+          <div class="empty-inline">
+            <b>Рецензий пока нет</b>
+            <span class="muted small">Станьте первым, кто напишет развёрнутое мнение о релизе.</span>
+            <a class="btn btn--ghost btn--sm" href="{{ url_for('catalog') }}">Выбрать музыку</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="split__aside">
+      {% if discovery %}
+      <div class="aside-card aside-card--gold">
+        <span class="eyebrow">открытие дня</span>
+        <div class="aside-card__album">
+          {{ cover(discovery, 'md') }}
+          <div>
+            <b>{{ discovery.title }}</b>
+            <small>{{ discovery.artist_name }} · {{ discovery.year }}</small>
+            {{ score_badge(discovery) }}
+          </div>
+        </div>
+        <p class="muted small">Случайная пластинка из каталога. Иногда лучшее открытие — то, которое не искал.</p>
+        <a class="btn btn--ghost btn--sm" href="{{ discovery.url }}">Слушать и оценивать</a>
+      </div>
+      {% endif %}
+      <div class="aside-card">
+        <span class="eyebrow">как это работает</span>
+        <ol class="steps">
+          <li><b>Слушайте</b><span>Найдите альбом или трек в каталоге.</span></li>
+          <li><b>Оценивайте</b><span>Поставьте оценку от 1 до 10.</span></li>
+          <li><b>Пишите</b><span>Оставьте рецензию и обсудите её.</span></li>
+          <li><b>Открывайте</b><span>Получайте рекомендации под ваш вкус.</span></li>
+        </ol>
+        {% if not current_user %}
+          <a class="btn btn--gold btn--sm" href="{{ url_for('register') }}">Начать</a>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="container cta-band__inner">
+    <div>
+      <span class="eyebrow">музыкальные открытия</span>
+      <h2>Не знаете, что послушать?</h2>
+      <p class="muted">Подборка под ваш вкус, скрытые жемчужины и новые голоса каталога.</p>
+    </div>
+    <a class="btn btn--gold btn--lg" href="{{ url_for('discoveries') }}">Найти своё</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "macros.html" import album_card, track_row, empty_state with context %}
+{% block title %}{{ artist.name }} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="profile-hero artist-hero">
+  <div class="container">
+    <nav class="breadcrumbs">
+      <a href="{{ url_for('home') }}">Главная</a><span>/</span>
+      <a href="{{ url_for('artists_page') }}">Исполнители</a><span>/</span>
+      <span>{{ artist.name }}</span>
+    </nav>
+    <div class="profile-hero__inner">
+      <span class="artist-hero__mark">
+        {% if artist.photo_file %}
+          <img src="{{ media_url(artist.photo_file) }}" alt="{{ artist.name }}">
+        {% else %}
+          {{ artist.name|initials }}
+        {% endif %}
+      </span>
+      <div class="profile-hero__main">
+        <span class="eyebrow">исполнитель · {{ artist.genre }}</span>
+        <h1>{{ artist.name }}</h1>
+        <p class="muted">{{ artist.bio }}</p>
+        <div class="profile-hero__actions">
+          <a class="btn btn--gold btn--sm" href="{{ url_for('catalog', q=artist.name) }}">В каталоге</a>
+          <a class="btn btn--ghost btn--sm" href="{{ url_for('catalog', type='tracks', q=artist.name) }}">Все треки</a>
+        </div>
+      </div>
+      <div class="profile-hero__stats">
+        <div class="stat"><b>{{ albums|length }}</b><span>{{ plural(albums|length, 'релиз', 'релиза', 'релизов') }}</span></div>
+        <div class="stat"><b>{{ track_count }}</b><span>{{ plural(track_count, 'трек', 'трека', 'треков') }}</span></div>
+        <div class="stat"><b>{{ avg_score if avg_score is not none else '—' }}</b><span>средняя оценка</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">дискография</span><h2>Релизы</h2></div>
+      <span class="muted small">{{ albums|length }}</span>
+    </div>
+    {% if albums %}
+      <div class="album-grid">
+        {% for album in albums %}{{ album_card(album) }}{% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state('Релизов пока нет', 'У этого артиста ещё не появилось альбомов в каталоге.') }}
+    {% endif %}
+  </div>
+</section>
+
+{% if tracks %}
+<section class="section section--top">
+  <div class="container">
+    <div class="section-head">
+      <div><span class="eyebrow">лучшее по оценкам</span><h2>Треки</h2></div>
+      <a class="link-gold" href="{{ url_for('catalog', type='tracks', q=artist.name) }}">Все треки →</a>
+    </div>
+    <div class="panel">
+      <div class="track-list">
+        {% for track in tracks %}{{ track_row(track, loop.index) }}{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

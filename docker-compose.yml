@@ -1,0 +1,17 @@
+services:
+  resonance:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      RESONANCE_ENV: production
+      PUBLIC_BASE_URL: https://rezonansmusic.ru
+      TRUSTED_HOSTS: rezonansmusic.ru,www.rezonansmusic.ru,127.0.0.1,localhost
+      DATABASE_PATH: /app/data/resonance.db
+      AUDIO_DIR: /app/data/audio
+      MEDIA_ROOT: /app/data/media
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "macros.html" import album_card, cover, score_badge, pagination, empty_state, play_button with context %}
+{% block title %}Каталог музыки — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">библиотека резонанса</span>
+    <h1>Каталог музыки</h1>
+    <p class="lead">Альбомы и треки, которые уже звучат в сообществе. Фильтруйте по жанру, ищите по названию и оценивайте.</p>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container">
+    <div class="catalog-tabs">
+      <a class="catalog-tab {{ 'is-active' if kind == 'albums' }}" href="{{ url_for('catalog', type='albums', q=q, genre=genre, sort=sort, year=year, artist=artist_id) }}">Альбомы</a>
+      <a class="catalog-tab {{ 'is-active' if kind == 'tracks' }}" href="{{ url_for('catalog', type='tracks', q=q, genre=genre, sort=sort, year=year, artist=artist_id) }}">Треки</a>
+      <span class="catalog-tabs__count">{{ total }} {{ plural(total, 'запись', 'записи', 'записей') }}</span>
+    </div>
+
+    <div class="year-chips">
+      <a class="year-chip {{ 'is-active' if not year }}" href="{{ url_for('catalog', type=kind, q=q, genre=genre, sort=sort, artist=artist_id) }}">Все годы</a>
+      {% for y in years %}
+        <a class="year-chip {{ 'is-active' if year == y }}" href="{{ url_for('catalog', type=kind, q=q, genre=genre, sort=sort, year=y, artist=artist_id) }}">{{ y }}</a>
+      {% endfor %}
+    </div>
+
+    <form class="filter-bar" method="get" action="{{ url_for('catalog') }}">
+      <input type="hidden" name="type" value="{{ kind }}">
+      <input type="hidden" name="year" value="{{ year or '' }}">
+      <label class="filter-bar__search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <input type="search" name="q" value="{{ q }}" placeholder="Название, артист…" aria-label="Поиск">
+      </label>
+      <label class="filter-bar__select">
+        <span>Жанр</span>
+        <select name="genre">
+          <option value="">Все жанры</option>
+          {% for g in genres %}<option value="{{ g }}" {{ 'selected' if g == genre }}>{{ g }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="filter-bar__select">
+        <span>Исполнитель</span>
+        <select name="artist">
+          <option value="">Все артисты</option>
+          {% for a in all_artists %}<option value="{{ a.id }}" {{ 'selected' if artist_id == a.id }}>{{ a.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="filter-bar__select">
+        <span>Сортировка</span>
+        <select name="sort">
+          <option value="rating" {{ 'selected' if sort == 'rating' }}>По оценке</option>
+          <option value="new" {{ 'selected' if sort == 'new' }}>Сначала новые</option>
+          <option value="title" {{ 'selected' if sort == 'title' }}>По названию</option>
+        </select>
+      </label>
+      <button class="btn btn--gold" type="submit">Показать</button>
+      {% if q or genre or year or artist_id %}<a class="btn btn--ghost" href="{{ url_for('catalog', type=kind) }}">Сбросить</a>{% endif %}
+    </form>
+
+    {% if not items %}
+      {{ empty_state('Ничего не нашлось', 'Попробуйте другой запрос или сбросьте фильтры — в каталоге точно есть что-то ваше.', url_for('catalog'), 'Смотреть весь каталог') }}
+    {% elif kind == 'albums' %}
+      <div class="album-grid">
+        {% for item in items %}{{ album_card(item) }}{% endfor %}
+      </div>
+    {% else %}
+      <div class="track-list">
+        {% for item in items %}
+          <div class="track-card">
+            <a href="{{ item.url }}" class="track-card__cover">{{ cover(item, 'sm') }}</a>
+            {{ play_button(item) }}
+            <div class="track-card__main">
+              <a class="track-card__title" href="{{ item.url }}">{{ item.title }}</a>
+              <span class="muted small">{{ item.artist_name }}{% if item.feat %} <em class="feat">feat. {{ item.feat }}</em>{% endif %} · <a href="{{ url_for('album_page', album_id=item.album_id) }}">{{ item.album_title }}</a> · {{ item.year }}</span>
+            </div>
+            <span class="genre-tag">{{ item.genre }}</span>
+            <span class="track-card__duration">{{ item.duration|duration }}</span>
+            {{ score_badge(item) }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {{ pagination(page, pages) }}
+  </div>
+</section>
+{% endblock %}

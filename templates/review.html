@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar, item_chip with context %}
+{% block title %}{{ review.title }} — Резонанс{% endblock %}
+
+{% block content %}
+<section class="page-head page-head--compact">
+  <div class="container">
+    <nav class="breadcrumbs">
+      <a href="{{ url_for('home') }}">Главная</a><span>/</span>
+      <a href="{{ url_for('reviews_page') }}">Рецензии</a><span>/</span>
+      <span>{{ review.title|truncate(48) }}</span>
+    </nav>
+  </div>
+</section>
+
+<section class="section section--top">
+  <div class="container review-page">
+    <article class="review-full">
+      <header class="review-full__head">
+        <a class="review-full__author" href="{{ url_for('user_page', username=review.username) }}">
+          {{ avatar(review) }}
+          <span><b>@{{ review.username }}</b><small>{{ review.created_at|human_date }}</small></span>
+        </a>
+        <span class="score-seal score-seal--lg">{{ review.score }}<small>/10</small></span>
+      </header>
+
+      <h1>{{ review.title }}</h1>
+      <div class="review-full__item">{{ item_chip(review.item) }}</div>
+      <div class="review-full__body">{{ review.body }}</div>
+
+      <footer class="review-full__foot">
+        <span class="muted small">{{ review.comment_count }} {{ plural(review.comment_count, 'комментарий', 'комментария', 'комментариев') }}</span>
+        <a class="link-gold small" href="{{ review.item.url }}">Перейти к релизу →</a>
+      </footer>
+    </article>
+
+    <aside class="review-page__aside">
+      <div class="aside-card aside-card--gold">
+        <span class="eyebrow">автор</span>
+        <a class="aside-card__user" href="{{ url_for('user_page', username=review.username) }}">
+          {{ avatar(review, 'lg') }}
+          <span><b>@{{ review.username }}</b><small>{{ review.bio or 'Слушатель «Резонанса»' }}</small></span>
+        </a>
+      </div>
+      <div class="aside-card">
+        <span class="eyebrow">релиз</span>
+        <a class="aside-card__release" href="{{ review.item.url }}">
+          <span class="cover cover--{{ review.item.cover }} cover--md">
+            <span class="cover__ring"></span>
+            <span class="cover__initials">{{ review.item.title|initials }}</span>
+          </span>
+          <span>
+            <b>{{ review.item.title }}</b>
+            <small>{{ review.item.artist_name }}</small>
+          </span>
+        </a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--top" id="comments">
+  <div class="container narrow">
+    <div class="panel">
+      <div class="panel__head">
+        <h2>Обсуждение</h2>
+        <span class="muted small">{{ comments|length }}</span>
+      </div>
+
+      <div class="comment-list">
+        {% for comment in comments %}
+          <div class="comment">
+            {{ avatar(comment, 'sm') }}
+            <div class="comment__body">
+              <div class="comment__meta">
+                <a href="{{ url_for('user_page', username=comment.username) }}">@{{ comment.username }}</a>
+                <span class="muted small">{{ comment.created_at|human_date }}</span>
+              </div>
+              <p>{{ comment.body }}</p>
+            </div>
+          </div>
+        {% else %}
+          <p class="muted">Комментариев пока нет. Скажите первое слово.</p>
+        {% endfor %}
+      </div>
+
+      {% if current_user %}
+        <form method="post" action="{{ url_for('add_review_comment', review_id=review.id) }}" class="form comment-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field">
+            <span>Ваш комментарий</span>
+            <textarea name="body" rows="3" required maxlength="2000" placeholder="Что думаете об этой рецензии?"></textarea>
+          </label>
+          <button class="btn btn--gold btn--sm" type="submit">Отправить</button>
+        </form>
+      {% else %}
+        <p class="panel__hint"><a class="link-gold" href="{{ url_for('login', next=request.path) }}">Войдите</a>, чтобы участвовать в обсуждении.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

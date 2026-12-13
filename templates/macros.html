@@ -1,0 +1,219 @@
+{% macro avatar(user, size='md') -%}
+{% if user.avatar_file %}
+<span class="avatar avatar--img avatar--{{ size }}" title="@{{ user.username }}">
+  <img src="{{ media_url(user.avatar_file) }}" alt="Аватар @{{ user.username }}">
+</span>
+{% else %}
+<span class="avatar avatar--{{ user.avatar or 'gold' }} avatar--{{ size }}" title="@{{ user.username }}">{{ user.username|initials }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro cover(item, size='') -%}
+{% if item.cover_file %}
+<span class="cover cover--img cover--{{ size }}" aria-hidden="true">
+  <img src="{{ media_url(item.cover_file) }}" alt="" loading="lazy">
+</span>
+{% else %}
+<span class="cover cover--{{ item.cover or 'noir' }} cover--{{ size }}" aria-hidden="true">
+  <span class="cover__ring"></span>
+  <span class="cover__initials">{{ item.title|initials }}</span>
+</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro score_badge(item, label='') -%}
+<span class="score-badge" title="{{ item.rating_count or 0 }} {{ plural(item.rating_count or 0, 'оценка', 'оценки', 'оценок') }}">
+  <b>{{ item.avg_score if item.avg_score is not none else '—' }}</b>
+  {% if label %}<small>{{ label }}</small>{% endif %}
+</span>
+{%- endmacro %}
+
+{% macro album_card(item) -%}
+<article class="album-card {{ 'album-card--new' if item.year and item.year >= 2026 }}">
+  <a class="album-card__cover" href="{{ item.url }}">
+    {{ cover(item, 'lg') }}
+    <span class="album-card__year">{{ item.year }}</span>
+  </a>
+  <div class="album-card__body">
+    <a class="album-card__title" href="{{ item.url }}">{{ item.title }}</a>
+    <span class="album-card__artist">{{ item.artist_name }}</span>
+    <div class="album-card__meta">
+      {{ score_badge(item) }}
+      <span class="muted small">{{ item.rating_count or 0 }} {{ plural(item.rating_count or 0, 'оценка', 'оценки', 'оценок') }}</span>
+      <span class="genre-tag">{{ item.genre }}</span>
+    </div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro play_button(track, index=None) -%}
+<button type="button" class="track-play js-play"
+        data-track-id="{{ track.id }}" data-title="{{ track.title }}"
+        data-artist="{{ track.artist_name }}" data-cover="{{ track.cover }}"
+        data-cover-file="{{ track.cover_file }}">
+  <span class="track-play__num">{{ index if index is not none else (track.position or '♪') }}</span>
+  <span class="sr-only">Слушать {{ track.title }}</span>
+  <svg class="track-play__icon track-play__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+  <svg class="track-play__icon track-play__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg>
+</button>
+{%- endmacro %}
+
+{% macro track_row(track, index=None) -%}
+<div class="track-row">
+  {{ play_button(track, index) }}
+  <a class="track-row__main" href="{{ track.url }}">
+    <span class="track-row__title">{{ track.title }}</span>
+    <span class="track-row__album">{{ track.album_title }}{% if track.feat %} <em class="feat">feat. {{ track.feat }}</em>{% endif %}</span>
+  </a>
+  <span class="track-row__duration">{{ track.duration|duration }}</span>
+  <span class="track-row__score">{{ track.avg_score if track.avg_score is not none else '—' }}</span>
+</div>
+{%- endmacro %}
+
+{% macro rating_widget(item, my_rating) -%}
+<div class="rating-widget" id="rate">
+  <div class="rating-widget__head">
+    <h3>Ваша оценка</h3>
+    {% if my_rating %}<span class="rating-widget__mine">Сейчас: <b>{{ my_rating }}/10</b></span>{% endif %}
+  </div>
+  {% if current_user %}
+    <form method="post" action="{{ url_for('rate', item_type=item.type, item_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <div class="rating-scale" role="group" aria-label="Оценка от 1 до 10">
+        {% for i in range(1, 11) %}
+          <button type="submit" name="score" value="{{ i }}"
+                  class="rating-btn {{ 'is-active' if my_rating == i }}"
+                  aria-label="{{ i }} из 10">{{ i }}</button>
+        {% endfor %}
+      </div>
+    </form>
+    <p class="muted small">1 — не моё, 10 — переслушиваю без конца. Оценку можно изменить.</p>
+  {% else %}
+    <p class="muted">Чтобы оценить, <a class="link-gold" href="{{ url_for('login', next=request.path) }}">войдите</a> или <a class="link-gold" href="{{ url_for('register') }}">зарегистрируйтесь</a>.</p>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro favorite_button(item, active) -%}
+<form method="post" action="{{ url_for('toggle_favorite', item_type=item.type, item_id=item.id) }}" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button type="submit" class="btn btn--favorite {{ 'is-active' if active }}" title="{{ 'Убрать из избранного' if active else 'Добавить в избранное' }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"></path></svg>
+    {{ 'В избранном' if active else 'В избранное' }}
+  </button>
+</form>
+{%- endmacro %}
+
+{% macro item_chip(item) -%}
+<a class="item-chip" href="{{ item.url }}">
+  <span class="item-chip__dot cover--{{ item.cover or 'noir' }}"></span>
+  <span>{{ item.title }}</span>
+  <span class="muted">· {{ item.artist_name }}</span>
+</a>
+{%- endmacro %}
+
+{% macro review_card(review, show_item=True) -%}
+<article class="review-card">
+  <header class="review-card__head">
+    <a class="review-card__author" href="{{ url_for('user_page', username=review.username) }}">
+      <span class="avatar avatar--{{ review.avatar }}">{{ review.username|initials }}</span>
+      <span>
+        <b>@{{ review.username }}</b>
+        <small>{{ review.created_at|human_date }}</small>
+      </span>
+    </a>
+    <span class="score-seal" title="Оценка автора">{{ review.score }}<small>/10</small></span>
+  </header>
+  {% if show_item and review.item %}
+    <div class="review-card__item">{{ item_chip(review.item) }}</div>
+  {% endif %}
+  <h3 class="review-card__title"><a href="{{ url_for('review_page', review_id=review.id) }}">{{ review.title }}</a></h3>
+  <p class="review-card__excerpt">{{ review.body|truncate(240, true, '…') }}</p>
+  <footer class="review-card__foot">
+    <a href="{{ url_for('review_page', review_id=review.id) }}#comments" class="muted small">
+      {{ review.comment_count or 0 }} {{ plural(review.comment_count or 0, 'комментарий', 'комментария', 'комментариев') }}
+    </a>
+    <a class="link-gold small" href="{{ url_for('review_page', review_id=review.id) }}">Читать целиком →</a>
+  </footer>
+</article>
+{%- endmacro %}
+
+{% macro pagination(page, pages) -%}
+{% if pages > 1 %}
+  {% set qs = request.args.to_dict() %}
+  <nav class="pagination" aria-label="Страницы">
+    {% if page > 1 %}
+      {% set _ = qs.update({'page': page - 1}) %}
+      <a class="page-link" href="{{ url_for(request.endpoint, **qs) }}">← Назад</a>
+    {% endif %}
+    {% for p in range(1, pages + 1) %}
+      {% if p == page %}
+        <span class="page-link is-active">{{ p }}</span>
+      {% elif p <= 2 or p > pages - 2 or (p - page)|abs <= 1 %}
+        {% set _ = qs.update({'page': p}) %}
+        <a class="page-link" href="{{ url_for(request.endpoint, **qs) }}">{{ p }}</a>
+      {% elif p == 3 and page > 4 or p == pages - 2 and page < pages - 3 %}
+        <span class="page-dots">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if page < pages %}
+      {% set _ = qs.update({'page': page + 1}) %}
+      <a class="page-link" href="{{ url_for(request.endpoint, **qs) }}">Вперёд →</a>
+    {% endif %}
+  </nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro achievement_badge(a) -%}
+<div class="achievement {{ 'is-unlocked' if a.unlocked else 'is-locked' }}" title="{{ a.desc }}">
+  <span class="achievement__icon">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M8 14.5 6 22l6-3 6 3-2-7.5"></path></svg>
+  </span>
+  <span class="achievement__body">
+    <b>{{ a.title }}</b>
+    <small>{{ a.desc }}</small>
+    {% if not a.unlocked %}<span class="achievement__progress">{{ a.progress }} / {{ a.goal }}</span>{% endif %}
+  </span>
+</div>
+{%- endmacro %}
+
+{% macro empty_state(title, text, cta_url=None, cta_text=None) -%}
+<div class="empty-state">
+  <span class="empty-state__mark">◈</span>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if cta_url %}<a class="btn btn--gold" href="{{ cta_url }}">{{ cta_text }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro report_box(item) -%}
+<details class="report-box" id="report">
+  <summary>Сообщить об ошибке в информации</summary>
+  {% if current_user %}
+    <form method="post" action="{{ url_for('report_item', item_type=item.type, item_id=item.id) }}" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">
+        <span>Что не так?</span>
+        <textarea name="message" rows="3" required minlength="5" maxlength="2000" placeholder="Например: неверный год выпуска, исполнитель или название трека"></textarea>
+      </label>
+      <button class="btn btn--ghost btn--sm" type="submit">Отправить</button>
+    </form>
+  {% else %}
+    <p class="muted small"><a class="link-gold" href="{{ url_for('login', next=request.path) }}">Войдите</a>, чтобы сообщить об ошибке.</p>
+  {% endif %}
+</details>
+{%- endmacro %}
+
+{% macro distribution(stats) -%}
+<div class="distribution">
+  {% for row in stats.distribution %}
+    <div class="distribution__row">
+      <span class="distribution__score">{{ row.score }}</span>
+      <span class="distribution__bar"><span style="width: {{ row.pct }}%"></span></span>
+      <span class="distribution__count">{{ row.count }}</span>
+    </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
