@@ -1,0 +1,416 @@
+{
+  "info": {
+    "name": "ИС «Молочный комбинат» — API",
+    "description": "Коллекция запросов и автотестов к API информационной системы молочного комбината.\n\nПорядок запуска:\n1. Запустить API: uvicorn app.main:app\n2. Импортировать коллекцию и среду «Молочный комбинат — локальная среда».\n3. Выбрать среду и выполнить коллекцию через Collection Runner (порядок папок 01…05).\n\nТесты проверяют коды ответов, обработку данных (телефоны, ИНН, денежные суммы, кавычки) и расчёты стоимости.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "newOrderId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01. Служебные",
+      "item": [
+        {
+          "name": "GET /health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API работает', () => pm.expect(body.data.status).to.eql('Работает'));",
+                  "pm.test('БД подключена', () => pm.expect(body.data.database).to.eql('Подключена'));",
+                  "pm.test('Есть метаданные ответа', () => {",
+                  "  pm.expect(body.meta.request_id).to.be.a('string');",
+                  "  pm.expect(body.meta.generated_at).to.match(/^\\d{4}-\\d{2}-\\d{2}T/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Заказчики",
+      "item": [
+        {
+          "name": "GET /customers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Получен список заказчиков', () => pm.expect(body.data).to.be.an('array').that.is.not.empty);",
+                  "pm.test('Телефоны приведены к формату', () => {",
+                  "  body.data.forEach(c => { if (c.phone) pm.expect(c.phone).to.match(/^\\+7 \\(\\d{3}\\) \\d{3}-\\d{2}-\\d{2}$/); });",
+                  "});",
+                  "pm.test('ИНН замаскирован', () => {",
+                  "  body.data.forEach(c => { if (c.inn) pm.expect(c.inn).to.include('*'); });",
+                  "});",
+                  "pm.test('Кавычки в наименованиях нормализованы', () => {",
+                  "  body.data.forEach(c => pm.expect(c.name).to.not.include('\"'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/customers"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/{customer_id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Заказчик найден', () => pm.expect(body.data.customer_id).to.eql('000000001'));",
+                  "pm.test('Телефон отформатирован', () => pm.expect(body.data.phone).to.eql('+7 (919) 863-45-92'));",
+                  "pm.test('Роли вычислены', () => {",
+                  "  pm.expect(body.data.roles).to.include('Покупатель');",
+                  "  pm.expect(body.data.roles).to.include('Поставщик');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/customers/000000001"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /customers/{customer_id} — 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 404', () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test('Единый формат ошибки', () => {",
+                  "  pm.expect(body.error.code).to.eql('NOT_FOUND');",
+                  "  pm.expect(body.error.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/customers/999999999"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Справочники",
+      "item": [
+        {
+          "name": "GET /products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Справочник продукции получен', () => pm.expect(body.data.length).to.eql(6));",
+                  "pm.test('Денежные суммы обработаны', () => {",
+                  "  body.data.forEach(p => pm.expect(p.sale_price).to.match(/^\\d{1,3}( \\d{3})*,\\d{2} ₽$/));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /products/{id}/cost",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Себестоимость рассчитана по спецификации', () => {",
+                  "  pm.expect(body.data.materials_cost).to.eql('36,70 ₽');",
+                  "  pm.expect(body.data.unit_cost).to.eql('36,70 ₽');",
+                  "  pm.expect(body.data.cost_source).to.eql('Спецификация');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/5/cost"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /materials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Материалы получены', () => pm.expect(body.data.length).to.eql(2));",
+                  "pm.test('Цены материалов обработаны', () => {",
+                  "  body.data.forEach(m => pm.expect(m.sale_price).to.match(/^\\d{1,3}( \\d{3})*,\\d{2} ₽$/));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/materials"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Заказы покупателя",
+      "item": [
+        {
+          "name": "GET /orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Заказ получен', () => pm.expect(body.data.length).to.be.at.least(1));",
+                  "pm.test('Итоги заказа рассчитаны', () => {",
+                  "  const order = body.data[0];",
+                  "  pm.expect(order.sale_total).to.eql('2 488,00 ₽');",
+                  "  pm.expect(order.production_cost_total).to.eql('2 398,00 ₽');",
+                  "  pm.expect(order.margin).to.eql('90,00 ₽');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('В заказе три строки', () => pm.expect(body.data.items.length).to.eql(3));",
+                  "pm.test('Итоговая сумма заказа', () => pm.expect(body.data.totals.sale_total).to.eql('2 488,00 ₽'));",
+                  "pm.test('Строки содержат обработанные суммы', () => {",
+                  "  body.data.items.forEach(i => {",
+                  "    pm.expect(i.sale_amount).to.match(/^\\d{1,3}( \\d{3})*,\\d{2} ₽$/);",
+                  "    pm.expect(i.production_cost).to.match(/^\\d{1,3}( \\d{3})*,\\d{2} ₽$/);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders/1"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders/{id}/cost",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Себестоимость по заказу рассчитана', () => {",
+                  "  pm.expect(body.data.totals.production_cost_total).to.eql('2 398,00 ₽');",
+                  "  pm.expect(body.data.totals.margin_total).to.eql('90,00 ₽');",
+                  "});",
+                  "pm.test('Стоимость материалов и операций не отрицательна', () => {",
+                  "  const toNumber = s => parseFloat(s.replace(' ₽','').replace(/ /g,'').replace(',', '.'));",
+                  "  body.data.items.forEach(i => {",
+                  "    pm.expect(toNumber(i.materials_cost)).to.be.at.least(0);",
+                  "    pm.expect(toNumber(i.operations_cost)).to.be.at.least(0);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders/1/cost"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Заказ создан', () => {",
+                  "  pm.expect(body.data.order_id).to.be.a('number');",
+                  "  pm.collectionVariables.set('newOrderId', body.data.order_id);",
+                  "});",
+                  "pm.test('Цена подставлена из прайс-листа', () => pm.expect(body.data.items[0].sale_price).to.eql('80,00 ₽'));",
+                  "pm.test('Сумма строки рассчитана', () => pm.expect(body.data.items[0].sale_amount).to.eql('160,00 ₽'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"order_date\": \"2025-06-10\",\n  \"items\": [\n    { \"product_id\": {{productId}}, \"qty\": 2 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders/{newOrderId}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Созданный заказ доступен', () => {",
+                  "  pm.expect(body.data.order_id).to.eql(Number(pm.collectionVariables.get('newOrderId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{newOrderId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Производство",
+      "item": [
+        {
+          "name": "GET /production",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Производственный заказ получен', () => pm.expect(pm.response.json().data.length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/production"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /production/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Статус 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Материалы производства получены', () => pm.expect(body.data.materials.length).to.eql(2));",
+                  "pm.test('Нормы расхода переданы', () => {",
+                  "  body.data.materials.forEach(m => pm.expect(m.quantity).to.be.above(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/production/1"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
